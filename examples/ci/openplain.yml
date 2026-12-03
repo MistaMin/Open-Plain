@@ -1,0 +1,22 @@
+# Copy to .github/workflows/openplain.yml in your plugin repo.
+# Every pull request (including ones an AI agent opens) gets checked
+# against your plain-English rules, and the review shows what changed.
+name: openplain
+on: [pull_request]
+jobs:
+  openplain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install git+https://github.com/MistaMin/Open-Plain@v0.1.0-alpha
+      - name: Plain-English rules
+        run: openplain check Source --rules RULES.plain
+      - name: What changed since the last approval
+        run: openplain review Source -o review.md || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openplain-review
+          path: review.md

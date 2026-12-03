@@ -1,0 +1,11 @@
+# Rules for the limiter, written by a human. An AI may change the code,
+# but `openplain check` must keep passing.
+
+Limiter.process must be real-time safe.
+*process* must not lock.
+*process* must not allocate memory.
+Limiter.process only changes buffer and envelope.
+Limiter.set_threshold_db must not change buffer.
+limiter_process must not call malloc.
+load_preset must not crash.
+Limiter.process should sound warm.

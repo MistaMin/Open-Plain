@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openplain"
+version = "0.1.0-alpha"
+description = "Explain C, C++, Rust, C# and Python in plain English, straight from the syntax tree, and check plain-English rules against it."
+readme = "README.md"
+license = {text = "MIT OR Apache-2.0"}
+requires-python = ">=3.9"
+dependencies = ["tree-sitter>=0.23", "tree-sitter-language-pack>=0.6"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "License :: OSI Approved :: MIT License",
+    "License :: OSI Approved :: Apache Software License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Quality Assurance",
+    "Topic :: Multimedia :: Sound/Audio",
+]
+
+[project.urls]
+Homepage = "https://github.com/MistaMin/Open-Plain"
+
+[project.scripts]
+openplain = "openplain.cli:main"
+
+[tool.setuptools]
+packages = ["openplain"]
