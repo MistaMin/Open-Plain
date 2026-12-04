@@ -194,6 +194,36 @@ Put a `.openplain/config.json` at the top of the project:
 - `deferred`: your own helpers that run a lambda later or on another thread.
 - `ignore_macros`: decoration macros the C++ reader should skip over.
 
+## Use it in Zed
+
+OpenPlain is a command-line tool, and Zed runs it as tasks. Copy
+[`examples/zed/tasks.json`](examples/zed/tasks.json) to `.zed/tasks.json`
+in a project (or to `~/.config/zed/tasks.json` for every project), then run
+`task: spawn` from the command palette:
+
+| Task | What it does |
+|---|---|
+| OpenPlain: explain this function | the function under the cursor, in plain English |
+| OpenPlain: explain this file | every function in the open file |
+| OpenPlain: check rules | your `RULES.plain` against the whole project |
+| OpenPlain: what changed since I approved | `openplain review` in words |
+| OpenPlain: approve how the code behaves now | `openplain approve` |
+
+The explain tasks read the whole project, so types from headers and the
+SDKs in `.openplain/config.json` still count, and report only the open file.
+They open the report in Zed; run `markdown: open preview` on it to read it
+formatted. Opening it needs Zed's `zed` command, which `cli: install`
+sets up on macOS.
+
+To run them from the keyboard, add the bindings in
+[`examples/zed/keymap.json`](examples/zed/keymap.json) to your
+`keymap.json` (`zed: open keymap`).
+
+When an agent writes the code in Zed's agent panel, a line in the
+project's `CLAUDE.md` or `AGENTS.md` such as "Before you finish, run
+`openplain check . --rules RULES.plain` and fix anything BROKEN" makes it
+check its own work.
+
 ## How it works
 
 OpenPlain is written in Python. The reading is done by tree-sitter, a fast

@@ -1,0 +1,10 @@
+[
+  {
+    "context": "Workspace",
+    "bindings": {
+      "ctrl-alt-e": ["task::Spawn", { "task_name": "OpenPlain: explain this function" }],
+      "ctrl-alt-f": ["task::Spawn", { "task_name": "OpenPlain: explain this file" }],
+      "ctrl-alt-r": ["task::Spawn", { "task_name": "OpenPlain: check rules" }]
+    }
+  }
+]

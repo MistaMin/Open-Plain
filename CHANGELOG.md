@@ -15,4 +15,6 @@ First public pre-release.
 - Lambdas handed to async or thread helpers are listed as work handed off and do not count against real-time rules.
 - `jassert`, `debug_assert!` and C `assert` are listed as debug-only checks, not as crashes.
 - Project settings in `.openplain/config.json`: SDK folders and your own allocation, lock, I/O and hand-off names.
+- `explain --file` reads the whole project but reports one file, and `--only` takes an editor's symbol text such as `fn process(&mut self)`.
+- Zed tasks and key bindings in `examples/zed/`.
 - C and C++ framework macros (`JUCE_API`, `JUCE_LEAK_DETECTOR (X)`) are blanked before parsing, without moving any line.

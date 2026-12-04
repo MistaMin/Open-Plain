@@ -380,3 +380,22 @@ def test_macro_lines_do_not_merge_functions(tmp_path):
 def test_placement_new_is_not_allocation():
     f = code("void f(void* p) { new (p) Foo(); }", "cpp", "f")
     assert not f.of("allocates")
+
+
+# ---------- editor use ----------
+
+def test_symbol_text_from_an_editor():
+    from openplain.cli import symbol_pattern as sp
+    assert sp("fn process(&mut self, buffer: &mut [f32])") == "process"
+    assert sp("void Limiter::process (float* buffer") == "Limiter.process"
+    assert sp("public void Process(float[] buffer, int n)") == "Process"
+    assert sp("*process*") == "*process*"
+
+
+def test_explain_one_file_of_a_project():
+    r = subprocess.run([sys.executable, "-m", "openplain", "explain", EX, "--file", os.path.join(EX, "limiter.cpp"),
+                        "--only", "void Limiter::process (float* buffer"], cwd=ROOT, capture_output=True, text=True)
+    assert r.returncode == 0
+    heads = [l for l in r.stdout.splitlines() if l.startswith("### ")]
+    assert heads == ["### Limiter.process"]
+    assert "limiter.rs" not in r.stdout

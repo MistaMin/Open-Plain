@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 
 from .extract import analyze_paths
@@ -21,6 +22,16 @@ from .diff import diff
 from . import rules as R
 
 STORE_FILE = "approved.json"
+
+
+def symbol_pattern(text: str) -> str:
+    """Turn what an editor shows for a symbol ('fn process(&mut self, …)', 'void Limiter::process (float*',
+    'def process(self') into a name to match. Patterns with * ? [ are used as they are."""
+    if any(ch in text for ch in "*?[") and "(" not in text and " " not in text.strip():
+        return text
+    head = text.split("(")[0]
+    names = re.findall(r"[A-Za-z_~][\w]*(?:(?:::|\.)[A-Za-z_~][\w]*)*", head)
+    return names[-1].replace("::", ".") if names else text.strip()
 
 
 def _base(paths: list[str]) -> str:
@@ -57,7 +68,10 @@ def main(argv: list[str] | None = None) -> int:
 
     e = sub.add_parser("explain", help="describe the code in plain English")
     e.add_argument("paths", nargs="+")
-    e.add_argument("--only", help="only functions matching this name or pattern, e.g. '*process*'")
+    e.add_argument("--only", help="only functions matching this name or pattern, e.g. '*process*'. "
+                   "Editor symbol text such as 'fn process(&mut self)' works too")
+    e.add_argument("--file", help="read the whole project but report only this file "
+                   "(types, settings and SDKs from the rest of the project still count)")
     e.add_argument("--json", action="store_true", help="print the underlying model as JSON")
     e.add_argument("-o", "--out")
 
@@ -94,11 +108,19 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "explain":
-        mods, _ = _load(args.paths, args.sdk)
+        mods, base = _load(args.paths, args.sdk)
+        if args.file:
+            want = os.path.abspath(args.file)
+            mods = [m for m in mods if os.path.abspath(os.path.join(base, m.path)) == want
+                    or os.path.abspath(m.path) == want]
+            if not mods:
+                sys.exit(f"openplain: {args.file} is not a C, C++, Rust, C# or Python file inside "
+                         + " ".join(args.paths))
+        only = symbol_pattern(args.only) if args.only else None
         if args.json:
             _emit(json.dumps([m.to_dict() for m in mods], indent=2) + "\n", args.out)
         else:
-            _emit(render(mods, only=args.only), args.out)
+            _emit(render(mods, only=only), args.out)
         return 0
 
     if args.cmd == "diff":

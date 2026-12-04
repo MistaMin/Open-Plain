@@ -264,8 +264,10 @@ def render(modules: list[Module], only: str | None = None) -> str:
     for m in modules:
         fns = m.functions
         if only:
-            fns = [f for f in fns if fnmatch.fnmatch(f.qualname.lower(), only.lower())
-                   or fnmatch.fnmatch(f.name.lower(), only.lower())]
+            o = only.lower()
+            fns = [f for f in fns if fnmatch.fnmatch(f.qualname.lower(), o)
+                   or fnmatch.fnmatch(f.name.lower(), o)
+                   or f.qualname.lower().endswith("." + o)]
             if not fns:
                 continue
         out.append(f"## {m.path} ({LANG_NAMES.get(m.language, m.language)})")

@@ -22,4 +22,4 @@ See `CHANGELOG.md`.
 
 ## Checked
 
-36 automated tests on Linux. Real-code runs on AudioGridder with the JUCE modules from MistaMin/JUCE (119 files), on the nih-plug plugins with the nih-plug crate, and on parts of the Python standard library.
+38 automated tests on Linux. Real-code runs on AudioGridder with the JUCE modules from MistaMin/JUCE (119 files), on the nih-plug plugins with the nih-plug crate, and on parts of the Python standard library.

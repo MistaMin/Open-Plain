@@ -1,0 +1,29 @@
+[
+  {
+    "label": "OpenPlain: explain this file",
+    "command": "openplain explain \"$ZED_WORKTREE_ROOT\" --file \"$ZED_FILE\" -o /tmp/openplain-explain.md && zed /tmp/openplain-explain.md",
+    "reveal": "no_focus",
+    "hide": "on_success"
+  },
+  {
+    "label": "OpenPlain: explain this function",
+    "command": "openplain explain \"$ZED_WORKTREE_ROOT\" --file \"$ZED_FILE\" --only \"$ZED_SYMBOL\" -o /tmp/openplain-explain.md && zed /tmp/openplain-explain.md",
+    "reveal": "no_focus",
+    "hide": "on_success"
+  },
+  {
+    "label": "OpenPlain: check rules",
+    "command": "openplain check \"$ZED_WORKTREE_ROOT\" --rules \"$ZED_WORKTREE_ROOT/RULES.plain\"",
+    "reveal": "always"
+  },
+  {
+    "label": "OpenPlain: what changed since I approved",
+    "command": "openplain review \"$ZED_WORKTREE_ROOT\"",
+    "reveal": "always"
+  },
+  {
+    "label": "OpenPlain: approve how the code behaves now",
+    "command": "openplain approve \"$ZED_WORKTREE_ROOT\"",
+    "reveal": "always"
+  }
+]
