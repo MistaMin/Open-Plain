@@ -12,7 +12,7 @@ FAILS = (ERRORS, THROWS, PANICS)
 
 
 def _lines(facts) -> str:
-    ls = sorted({f.line for f in facts if f.line})
+    ls = sorted({n for f in facts for n in [f.line] + [a[0] for a in f.also if a[1] == f.text] if n})
     if not ls:
         return ""
     return f"(line {ls[0]})" if len(ls) == 1 else "(lines " + ", ".join(map(str, ls)) + ")"
@@ -130,6 +130,12 @@ def render_function(fn: Function, lang: str) -> list[str]:
     changed_keys = {f.key for f in changes}
     reads = [r for r in reads if r.key not in changed_keys or True]
     if reads:
+        at: dict[str, list] = {}
+        for r in reads:
+            at.setdefault(r.key, []).append(r)
+
+        def where(key):
+            return f" {_lines(at[key])}".rstrip()
         own = sorted({r.key[4:] for r in reads if r.key.startswith("own:")})
         glob = sorted({r.key[7:] for r in reads if r.key.startswith("global:")})
         inside: dict[str, list[str]] = {}
@@ -139,11 +145,11 @@ def render_function(fn: Function, lang: str) -> list[str]:
                 inside.setdefault(p, []).append(fld)
         parts = []
         if own:
-            parts.append("its own " + _join([f"`{x}`" for x in own]))
+            parts.append("its own " + _join([f"`{x}`{where('own:' + x)}" for x in own]))
         for p, flds in inside.items():
-            parts.append(_join([f"`{x}`" for x in sorted(set(flds))]) + f" inside `{p}`")
+            parts.append(_join([f"`{x}`{where(f'param:{p}.{x}')}" for x in sorted(set(flds))]) + f" inside `{p}`")
         if glob:
-            parts.append("the global " + _join([f"`{x}`" for x in glob]))
+            parts.append("the global " + _join([f"`{x}`{where('global:' + x)}" for x in glob]))
         out.append("**What it looks at**: " + "; ".join(parts))
         out.append("")
 
@@ -192,17 +198,16 @@ def render_function(fn: Function, lang: str) -> list[str]:
 
     calls = fn.of(CALLS)
     if calls:
-        names = []
+        names: dict[str, list] = {}
         for c in sorted(calls, key=lambda f: f.line):
-            if c.text not in names:
-                names.append(c.text)
-        out.append("**Other code it uses**: " + ", ".join(f"`{n}`" for n in names))
+            names.setdefault(c.text, []).append(c)
+        out.append("**Other code it uses**: " + ", ".join(f"`{n}` {_lines(cs)}".rstrip() for n, cs in names.items()))
         out.append("")
 
     nums = fn.of(NUMBERS)
     if nums:
-        consts = [n.text for n in nums if n.key.startswith("const:")]
-        lits = [n.text for n in nums if n.key.startswith("number:")]
+        consts = [f"{n.text} {_lines([n])}".rstrip() for n in nums if n.key.startswith("const:")]
+        lits = [f"{n.text} {_lines([n])}".rstrip() for n in nums if n.key.startswith("number:")]
         out.append("**Fixed numbers**: " + ", ".join(consts + lits))
         out.append("")
     return out

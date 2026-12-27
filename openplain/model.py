@@ -42,6 +42,7 @@ class Fact:
     target: str = ""    # calls only: "Class::method#argcount" when the receiver's type is known
     recv_key: str = ""  # calls only: what a changing method would change (same form as CHANGES keys)
     recv_text: str = ""
+    also: list = field(default_factory=list)  # [line, text] for every later place it happens
 
 
 @dataclass
@@ -75,6 +76,8 @@ class Function:
         # one fact per (kind, key); remember every line it happens on
         for f in self.facts:
             if f.kind == fact.kind and f.key == fact.key:
+                if fact.line and fact.line != f.line and all(fact.line != a[0] for a in f.also):
+                    f.also.append([fact.line, fact.text])
                 return
         self.facts.append(fact)
 

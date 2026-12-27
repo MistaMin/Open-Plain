@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### Added
+- `openplain lsp`: a language server that shows the explanations on the code, as a hover and as a short note at the end of the line.
+- A Zed extension in `editors/zed` that starts it.
+- Line numbers for "What it looks at", "Other code it uses" and "Fixed numbers", and every line a change or call happens on, not just the first.
+
+### Fixed
+- OpenPlain did not start with tree-sitter-language-pack 2.0 or newer, which a fresh install gets.
+
 ## 0.1.0-alpha
 
 First public pre-release.

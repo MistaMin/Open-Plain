@@ -110,14 +110,17 @@ def propagate(modules: list[Module], index: Index) -> None:
                             if new_key is None or (x.kind, new_key) in existing:
                                 continue
                             f.facts.append(Fact(x.kind, f"{new_key}@{vkey}",
-                                                f"{new_text} (inside {vtext}, which it calls)", c.line, c.code))
+                                                f"{new_text} (inside {vtext}, which it calls)", c.line, c.code,
+                                                also=[[a[0], f"{new_text} (inside {vtext}, which it calls)"]
+                                                      for a in c.also]))
                             existing.add((x.kind, new_key))
                             grew = True
                         # calling a changing method on something it was handed changes that thing
                         if c.recv_key and c.recv_key != "own:*" and t_changes_itself \
                                 and (CHANGES, c.recv_key) not in existing:
                             f.facts.append(Fact(CHANGES, f"{c.recv_key}@{vkey}",
-                                                f"{c.recv_text} (through {vtext})", c.line, c.code))
+                                                f"{c.recv_text} (through {vtext})", c.line, c.code,
+                                                also=[[a[0], f"{c.recv_text} (through {vtext})"] for a in c.also]))
                             existing.add((CHANGES, c.recv_key))
                             grew = True
         if not grew:
