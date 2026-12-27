@@ -195,6 +195,9 @@ def _prune(m: Module) -> dict:
     return d
 
 
+_LOADED: dict[str, list[Module]] = {}   # already read by this process (the language server reads often)
+
+
 def load_sdk(name: str, path: str, quiet: bool = False) -> list[Module]:
     """Read an SDK's source (or its cached summary) and return its modules."""
     from .extract import iter_source_files, analyze_paths
@@ -202,9 +205,12 @@ def load_sdk(name: str, path: str, quiet: bool = False) -> list[Module]:
         raise SystemExit(f"openplain: SDK folder not found: {path}")
     files = sorted(iter_source_files([path]))
     cache = os.path.join(_cache_dir(), f"sdk-{name}-{_fingerprint(path, files)}.json")
+    if cache in _LOADED:
+        return _LOADED[cache]
     if os.path.exists(cache):
         with open(cache, encoding="utf8") as fh:
-            return [Module.from_dict(x) for x in json.load(fh)]
+            _LOADED[cache] = [Module.from_dict(x) for x in json.load(fh)]
+        return _LOADED[cache]
     if not quiet:
         print(f"openplain: reading {name} ({len(files)} files) once; later runs use the cache…", file=sys.stderr)
     mods = analyze_paths([path], base=path, sdk_mode=True)
@@ -213,4 +219,5 @@ def load_sdk(name: str, path: str, quiet: bool = False) -> list[Module]:
     with open(tmp, "w", encoding="utf8") as fh:
         json.dump(data, fh)
     os.replace(tmp, cache)
-    return [Module.from_dict(x) for x in data]
+    _LOADED[cache] = [Module.from_dict(x) for x in data]
+    return _LOADED[cache]

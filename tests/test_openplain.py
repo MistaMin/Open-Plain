@@ -399,3 +399,95 @@ def test_explain_one_file_of_a_project():
     heads = [l for l in r.stdout.splitlines() if l.startswith("### ")]
     assert heads == ["### Limiter.process"]
     assert "limiter.rs" not in r.stdout
+
+
+# ---------- on the code: language server ----------
+
+class Editor:
+    """Just enough of an editor to talk to `openplain lsp`."""
+
+    def __init__(self, root, **options):
+        self.p = subprocess.Popen([sys.executable, "-m", "openplain", "lsp"], cwd=ROOT,
+                                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.n = 0
+        self.caps = self.ask("initialize", {"workspaceFolders": [{"uri": root.as_uri(), "name": "p"}],
+                                            "initializationOptions": options,
+                                            "capabilities": {"workspace": {"inlayHint": {"refreshSupport": True}}}})
+        self.tell("initialized", {})
+
+    def _send(self, msg):
+        data = json.dumps({"jsonrpc": "2.0", **msg}).encode()
+        self.p.stdin.write(b"Content-Length: %d\r\n\r\n" % len(data) + data)
+        self.p.stdin.flush()
+
+    def _read(self):
+        size = int(self.p.stdout.readline().split(b":")[1])
+        self.p.stdout.readline()
+        return json.loads(self.p.stdout.read(size))
+
+    def tell(self, method, params):
+        self._send({"method": method, "params": params})
+
+    def ask(self, method, params):
+        self.n += 1
+        self._send({"id": self.n, "method": method, "params": params})
+        while True:
+            m = self._read()
+            if m.get("id") == self.n:
+                return m["result"]
+
+    def wait_until_read(self):
+        while "read " not in self._read().get("params", {}).get("message", ""):
+            pass
+
+    def hover(self, uri, line):
+        r = self.ask("textDocument/hover", {"textDocument": {"uri": uri}, "position": {"line": line - 1, "character": 2}})
+        return r and r["contents"]["value"]
+
+    def hints(self, uri):
+        r = self.ask("textDocument/inlayHint", {"textDocument": {"uri": uri}, "range": {
+            "start": {"line": 0, "character": 0}, "end": {"line": 999, "character": 0}}})
+        return {h["position"]["line"] + 1: (h["label"], h["position"]["character"]) for h in r}
+
+    def close(self):
+        self.ask("shutdown", None)
+        self.tell("exit", None)
+        out = self.p.communicate(timeout=10)
+        assert self.p.returncode == 0, out
+
+
+def test_language_server_notes_follow_the_code(tmp_path):
+    f = tmp_path / "my limiter.rs"
+    src = open(os.path.join(EX, "limiter.rs"), encoding="utf8").read()
+    f.write_text(src, encoding="utf8")
+    uri = f.as_uri()
+    ed = Editor(tmp_path)
+    ed.tell("textDocument/didOpen", {"textDocument": {"uri": uri, "languageId": "rust", "version": 1, "text": src}})
+    ed.wait_until_read()
+    assert "Changes its own `envelope`" in ed.hover(uri, 21)
+    assert "Changes its own `envelope`" in ed.hover(uri, 23)      # the second place it happens
+    assert "**Limiter.process** (lines 14–30)" in ed.hover(uri, 14)
+    assert ed.hover(uri, 6) is None
+    assert ed.hints(uri)[21][0] == "Changes its own envelope"
+
+    # an unsaved edit: untouched lines keep their notes straight away, the rest follow once read
+    new = src.replace("        if buffer.len()", "        // 🎚 two new lines\n        self.release = 0.5; // 🎚\n        if buffer.len()")
+    ed.tell("textDocument/didChange", {"textDocument": {"uri": uri, "version": 2}, "contentChanges": [{"text": new}]})
+    now = ed.hints(uri)
+    assert now[23][0] == "Changes its own envelope" and 16 not in now
+    ed.wait_until_read()
+    assert ed.hints(uri)[16] == ("Changes its own release", len("        self.release = 0.5; // ") + 2)
+    ed.close()
+
+
+def test_language_server_hints_can_be_switched_off(tmp_path):
+    ed = Editor(tmp_path, hints=False)
+    assert "inlayHintProvider" not in ed.caps["capabilities"]
+    ed.close()
+
+
+def test_report_gives_every_line():
+    from openplain.render import render
+    out = render(analyze_paths([os.path.join(EX, "limiter.rs")]), only="Limiter.process")
+    assert "its own `envelope` (lines 21, 23)" in out
+    assert "`sample.abs` (line 19)" in out

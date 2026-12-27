@@ -39,7 +39,7 @@ nih-plug), but the wording of the reports, the rule language and the saved
 Needs Python 3.9 or newer, on macOS, Windows or Linux.
 
 ```
-pip install git+https://github.com/MistaMin/Open-Plain@v0.1.0-alpha
+pip install git+https://github.com/MistaMin/Open-Plain
 ```
 
 or, from a copy of this repo, `pip install .`
@@ -196,7 +196,53 @@ Put a `.openplain/config.json` at the top of the project:
 
 ## Use it in Zed
 
-OpenPlain is a command-line tool, and Zed runs it as tasks. Copy
+### On the code: hover and end-of-line notes
+
+`openplain lsp` is a language server, and [`editors/zed`](editors/zed) is a
+small Zed extension that starts it. Hover over a line to read what it does,
+or over a function's first line for a summary. A short note also sits at the
+end of the lines that matter:
+
+```
+self.envelope = level;                       Changes its own envelope
+history_.push_back(envelope_);               ⚠ May allocate memory: history_.push_back(…)
+```
+
+1. Install OpenPlain as above, so that `openplain` runs in a terminal.
+2. In Zed, run `zed: install dev extension` from the command palette and
+   choose the `editors/zed` folder. Zed builds it, which needs Rust from
+   [rustup](https://rustup.rs).
+3. Zed hides end-of-line notes by default. Turn them on in `settings.json`:
+
+```json
+{
+  "inlay_hints": { "enabled": true }
+}
+```
+
+That setting also shows notes from other language servers, such as
+rust-analyzer's types. To keep only the hover from OpenPlain, or to use an
+`openplain` that is not on your `PATH`:
+
+```json
+{
+  "lsp": {
+    "openplain": {
+      "binary": { "path": "/full/path/to/openplain" },
+      "initialization_options": { "hints": false }
+    }
+  }
+}
+```
+
+If you set `language_servers` for a language, keep `"..."` in the list or add
+`"openplain"`. C# needs Zed's C# extension. The project's
+`.openplain/config.json` applies here too. While you type, a changed line has
+no note until OpenPlain has read it again.
+
+### As tasks
+
+Zed can also run the command-line tool. Copy
 [`examples/zed/tasks.json`](examples/zed/tasks.json) to `.zed/tasks.json`
 in a project (or to `~/.config/zed/tasks.json` for every project), then run
 `task: spawn` from the command palette:

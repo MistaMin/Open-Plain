@@ -1,0 +1,11 @@
+id = "openplain"
+name = "OpenPlain"
+description = "Plain-English explanations on the code, from a parser and not from an AI."
+version = "0.1.0"
+schema_version = 1
+authors = ["MistaMin"]
+repository = "https://github.com/MistaMin/Open-Plain"
+
+[language_servers.openplain]
+name = "OpenPlain"
+languages = ["C", "C++", "Rust", "CSharp", "Python"]

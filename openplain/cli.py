@@ -6,6 +6,7 @@
   openplain review PATH...             what changed since the last approval
   openplain check PATH... --rules F    check plain-English rules against the code
   openplain rules                      list the rule forms it understands
+  openplain lsp                        language server: explanations on the code, in your editor
 """
 from __future__ import annotations
 
@@ -96,7 +97,10 @@ def main(argv: list[str] | None = None) -> int:
 
     sub.add_parser("rules", help="list the rule forms OpenPlain understands")
 
-    for sp in (e, d, a, r, c):
+    lsp = sub.add_parser("lsp", help="language server for editors such as Zed (talks over stdin and stdout)")
+    lsp.add_argument("--no-hints", action="store_true", help="hover only, no notes at the end of lines")
+
+    for sp in (e, d, a, r, c, lsp):
         sp.add_argument("--sdk", action="append", default=[], metavar="[NAME=]PATH",
                         help="SDK source to follow calls into, e.g. --sdk JUCE=../JUCE/modules "
                              "(can be given more than once; also settable in .openplain/config.json)")
@@ -106,6 +110,10 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "rules":
         print(R.HELP)
         return 0
+
+    if args.cmd == "lsp":
+        from .lsp import serve
+        return serve(sdks=args.sdk, hints=not args.no_hints)
 
     if args.cmd == "explain":
         mods, base = _load(args.paths, args.sdk)

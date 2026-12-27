@@ -12,7 +12,8 @@ import re
 import sys
 from dataclasses import dataclass, field
 
-from tree_sitter_language_pack import get_parser
+from tree_sitter import Parser
+from tree_sitter_language_pack import get_language
 
 from . import patterns as P
 from .model import (Module, Function, Param, Fact, TypeDef, Field,
@@ -121,7 +122,7 @@ class Extractor:
             src = _clean_c(src)
         self.path, self.src, self.lang = path, src, lang
         self.index = index if index is not None else Index()
-        self.tree = get_parser(lang).parse(src)
+        self.tree = Parser(get_language(lang)).parse(src)
         self.module = Module(path=path, language=lang)
         self.constants: dict[str, str] = self.module.constants
         self.globals: set[str] = set()
@@ -1526,11 +1527,12 @@ def load_config(base: str | None) -> dict:
 
 def analyze_paths(paths: list[str], base: str | None = None, patterns_file: str | None = None,
                   sdks: list[str] | None = None, sdk_mode: bool = False,
-                  index: Index | None = None) -> list[Module]:
+                  index: Index | None = None, overlay: dict[str, bytes] | None = None) -> list[Module]:
     """Parse every supported file under `paths` and return one Module per file.
 
     sdks: folders of SDK source (JUCE modules, a Rust crate…). Calls from your code
-    into them are followed. Each SDK is read once and cached."""
+    into them are followed. Each SDK is read once and cached.
+    overlay: absolute path -> text to use instead of the file on disk (unsaved editor changes)."""
     cfg = load_config(base)
     if patterns_file and os.path.exists(patterns_file):
         with open(patterns_file, encoding="utf8") as fh:
@@ -1548,8 +1550,14 @@ def analyze_paths(paths: list[str], base: str | None = None, patterns_file: str 
     shared_fields: dict[str, set[str]] = {}
     extractors = []
     for path in iter_source_files(paths):
-        with open(path, "rb") as fh:
-            src = fh.read()
+        src = (overlay or {}).get(os.path.abspath(path))
+        if src is None:
+            try:
+                with open(path, "rb") as fh:
+                    src = fh.read()
+            except OSError as e:
+                print(f"openplain: skipped {path} ({e.strerror})", file=sys.stderr)
+                continue
         lang = detect_language(path, src)
         if not lang:
             continue

@@ -58,7 +58,7 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 - the contents of `buffer` (line 26): `buffer[i] *= threshold / envelope`
 - its own `history` (line 30): `history.Add(envelope)`
 
-**What it looks at**: its own `envelope`, `history`, `release` and `threshold`
+**What it looks at**: its own `envelope` (lines 24, 25, 26, 30), `history` (line 28), `release` (line 24) and `threshold` (lines 25, 26)
 
 **What it repeats**
 - Repeats with `i` counting from 0 up to `numSamples` (not including it) (line 21)
@@ -70,7 +70,7 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 - Takes a lock on `history` (line 28)
 - May allocate memory: `history.Add(…)` (line 30)
 
-**Other code it uses**: `Math.Abs`, `history.Add`
+**Other code it uses**: `Math.Abs` (line 23), `history.Add` (line 30)
 
 ### Limiter.GainReduction
 *method, lines 34–37, public*
@@ -83,11 +83,11 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 
 **What it changes**: nothing outside itself.
 
-**What it looks at**: its own `envelope` and `threshold`
+**What it looks at**: its own `envelope` (line 36) and `threshold` (line 36)
 
 **Memory, locks and I/O**: none found.
 
-**Fixed numbers**: 1.0
+**Fixed numbers**: 1.0 (line 36)
 
 ## limiter.c (C)
 
@@ -117,15 +117,15 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 **What it changes**
 - the global `g_instances` (line 24): `g_instances++`
 
-**What it looks at**: the global `g_instances`
+**What it looks at**: the global `g_instances` (line 24)
 
 **Memory, locks and I/O**
 - May allocate memory: `malloc(…)` (line 16)
 - May allocate memory: `calloc(…)` (line 23)
 
-**Other code it uses**: `malloc`, `calloc`
+**Other code it uses**: `malloc` (line 16), `calloc` (line 23)
 
-**Fixed numbers**: `MAX_BLOCK` = 512, 0.999, 0.0
+**Fixed numbers**: `MAX_BLOCK` = 512 (line 23), 0.999 (line 21), 0.0 (line 22)
 
 ### limiter_process
 *function, lines 28–44, public*
@@ -143,19 +143,19 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 - If `num_samples` is more than `MAX_BLOCK` (512), it stops early and gives back `-1` (line 30)
 
 **What it changes**
-- `envelope` inside `l` (line 35): `l->envelope = level`
+- `envelope` inside `l` (lines 35, 37): `l->envelope = level`
 - the contents of `buffer` (line 40): `buffer[i] *= l->threshold / l->envelope`
 
-**What it looks at**: `envelope`, `release` and `threshold` inside `l`
+**What it looks at**: `envelope` (lines 34, 37, 39, 40), `release` (line 37) and `threshold` (lines 39, 40) inside `l`
 
 **What it repeats**
 - Repeats with `i` counting from 0 up to `num_samples` (not including it) (line 32)
 
 **Memory, locks and I/O**: none found.
 
-**Other code it uses**: `fabsf`
+**Other code it uses**: `fabsf` (line 33)
 
-**Fixed numbers**: `MAX_BLOCK` = 512, -1, 0
+**Fixed numbers**: `MAX_BLOCK` = 512 (line 29), -1 (line 30), 0 (line 43)
 
 ### limiter_destroy
 *function, lines 46–50, public*
@@ -168,13 +168,13 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 **What it changes**
 - the global `g_instances` (line 49): `g_instances--`
 
-**What it looks at**: `history` inside `l`; the global `g_instances`
+**What it looks at**: `history` (line 47) inside `l`; the global `g_instances` (line 49)
 
 **Memory, locks and I/O**
 - Frees memory: `free(l->history)` (line 47)
 - Frees memory: `free(l)` (line 48)
 
-**Other code it uses**: `free`
+**Other code it uses**: `free` (lines 47, 48)
 
 ## limiter.cpp (C++)
 
@@ -212,7 +212,7 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 **Memory, locks and I/O**
 - May allocate memory: `scratch_.resize(…)` (line 11)
 
-**Other code it uses**: `scratch_.resize`
+**Other code it uses**: `scratch_.resize` (line 11)
 
 ### Limiter.process
 *method, lines 14–23, public*
@@ -229,7 +229,7 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 - the contents of `buffer` (line 20): `buffer[i] *= threshold_ / envelope_`
 - its own `history_` (line 22): `history_.push_back(envelope_)`
 
-**What it looks at**: its own `envelope_`, `release_` and `threshold_`
+**What it looks at**: its own `envelope_` (lines 18, 19, 20, 22), `release_` (line 18) and `threshold_` (lines 19, 20)
 
 **What it repeats**
 - Repeats with `i` counting from 0 up to `numSamples` (not including it) (line 16)
@@ -238,7 +238,7 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 - Takes a lock: `std::lock_guard<std::mutex> lock(mutex_);` (line 15)
 - May allocate memory: `history_.push_back(…)` (line 22)
 
-**Other code it uses**: `std::fabs`, `history_.push_back`
+**Other code it uses**: `std::fabs` (line 17), `history_.push_back` (line 22)
 
 ### Limiter.getGainReduction
 *method, lines 25–27, public*
@@ -251,11 +251,11 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 
 **What it changes**: nothing outside itself.
 
-**What it looks at**: its own `envelope_` and `threshold_`
+**What it looks at**: its own `envelope_` (line 26) and `threshold_` (line 26)
 
 **Memory, locks and I/O**: none found.
 
-**Fixed numbers**: 1.0
+**Fixed numbers**: 1.0 (line 26)
 
 ### Limiter.setThreshold
 *method, lines 29–32, public*
@@ -274,9 +274,9 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 
 **Memory, locks and I/O**: none found.
 
-**Other code it uses**: `std::invalid_argument`
+**Other code it uses**: `std::invalid_argument` (line 30)
 
-**Fixed numbers**: 0.0
+**Fixed numbers**: 0.0 (line 30)
 
 ## limiter.py (Python)
 
@@ -302,7 +302,7 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 
 **Memory, locks and I/O**: none found.
 
-**Fixed numbers**: 0.999, 0.0
+**Fixed numbers**: 0.999 (line 9), 0.0 (line 10)
 
 ### Limiter.process
 *method, lines 13–24, public*
@@ -314,11 +314,11 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 **Gives back**: nothing (`None`)
 
 **What it changes**
-- its own `envelope` (line 19): `self.envelope = level`
+- its own `envelope` (lines 19, 21): `self.envelope = level`
 - the contents of `buffer` (line 23): `buffer[i] = sample * self.threshold / self.envelope`
 - its own `history` (line 24): `self.history.append(self.envelope)`
 
-**What it looks at**: its own `envelope`, `release` and `threshold`
+**What it looks at**: its own `envelope` (lines 18, 21, 22, 23, 24), `release` (line 21) and `threshold` (lines 22, 23)
 
 **What it repeats**
 - Repeats once for each item in `buffer` (line 16)
@@ -329,9 +329,9 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 **Memory, locks and I/O**
 - May allocate memory: `history.append(…)` (line 24)
 
-**Other code it uses**: `len`, `ValueError`, `enumerate`, `abs`, `history.append`
+**Other code it uses**: `len` (line 14), `ValueError` (line 15), `enumerate` (line 16), `abs` (line 17), `history.append` (line 24)
 
-**Fixed numbers**: `MAX_BLOCK` = 512
+**Fixed numbers**: `MAX_BLOCK` = 512 (line 14)
 
 ### Limiter.set_threshold_db
 *method, lines 26–27, public*
@@ -347,9 +347,9 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 
 **Memory, locks and I/O**: none found.
 
-**Other code it uses**: `min`, `max`
+**Other code it uses**: `min` (line 27), `max` (line 27)
 
-**Fixed numbers**: 1.0, 0.0, 10, 20
+**Fixed numbers**: 1.0 (line 27), 0.0 (line 27), 10 (line 27), 20 (line 27)
 
 ### load_preset
 *function, lines 30–32, public*
@@ -365,7 +365,7 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 **Memory, locks and I/O**
 - Files/console/network: `open` (line 31)
 
-**Other code it uses**: `open`, `Limiter`, `float`, `f.read().strip`, `f.read`
+**Other code it uses**: `open` (line 31), `Limiter` (line 32), `float` (line 32), `f.read().strip` (line 32), `f.read` (line 32)
 
 ## limiter.rs (Rust)
 
@@ -387,7 +387,7 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 
 **Memory, locks and I/O**: none found.
 
-**Fixed numbers**: 0.999, 0.0
+**Fixed numbers**: 0.999 (line 11), 0.0 (line 11)
 
 ### Limiter.process
 *method, lines 14–30, public*
@@ -401,10 +401,10 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 - `Ok(())` (line 29)
 
 **What it changes**
-- its own `envelope` (line 21): `self.envelope = level`
+- its own `envelope` (lines 21, 23): `self.envelope = level`
 - the contents of `buffer` (line 26): `*sample *= self.threshold / self.envelope`
 
-**What it looks at**: its own `envelope`, `release` and `threshold`
+**What it looks at**: its own `envelope` (lines 20, 23, 25, 26), `release` (line 23) and `threshold` (lines 25, 26)
 
 **What it repeats**
 - Repeats once for each item in `buffer`, and may change each one (line 18)
@@ -415,9 +415,9 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 **Memory, locks and I/O**
 - May allocate memory: `"…".to_string(…)` (line 16)
 
-**Other code it uses**: `buffer.len`, `"…".to_string`, `buffer.iter_mut`, `sample.abs`
+**Other code it uses**: `buffer.len` (line 15), `"…".to_string` (line 16), `buffer.iter_mut` (line 18), `sample.abs` (line 19)
 
-**Fixed numbers**: `MAX_BLOCK` = 512
+**Fixed numbers**: `MAX_BLOCK` = 512 (line 15)
 
 ### Limiter.set_threshold_db
 *method, lines 32–34, public*
@@ -433,9 +433,9 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 
 **Memory, locks and I/O**: none found.
 
-**Other code it uses**: `10f32.powf().clamp`, `10f32.powf`
+**Other code it uses**: `10f32.powf().clamp` (line 33), `10f32.powf` (line 33)
 
-**Fixed numbers**: 10, 20.0, 0.0, 1.0
+**Fixed numbers**: 10 (line 33), 20.0 (line 33), 0.0 (line 33), 1.0 (line 33)
 
 ### Limiter.load_preset
 *function, lines 36–40, public*
@@ -455,7 +455,7 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 **Memory, locks and I/O**
 - Files/console/network: `std::fs::read_to_string` (line 37)
 
-**Other code it uses**: `std::fs::read_to_string().unwrap`, `std::fs::read_to_string`, `text.trim().parse().expect`, `text.trim().parse`, `text.trim`, `Limiter::new`
+**Other code it uses**: `std::fs::read_to_string().unwrap` (line 37), `std::fs::read_to_string` (line 37), `text.trim().parse().expect` (line 38), `text.trim().parse` (line 38), `text.trim` (line 38), `Limiter::new` (line 39)
 
 ## limiter_v2.rs (Rust)
 
@@ -478,9 +478,9 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 
 **Memory, locks and I/O**: none found.
 
-**Other code it uses**: `Mutex::new`, `Vec::new`
+**Other code it uses**: `Mutex::new` (line 14), `Vec::new` (line 14)
 
-**Fixed numbers**: 0.999, 0.0
+**Fixed numbers**: 0.999 (line 14), 0.0 (line 14)
 
 ### Limiter.process
 *method, lines 18–32, public*
@@ -493,11 +493,11 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 - `Ok(())` (line 31)
 
 **What it changes**
-- its own `envelope` (line 22): `self.envelope = level`
+- its own `envelope` (lines 22, 24): `self.envelope = level`
 - the contents of `buffer` (line 27): `*sample *= self.threshold / self.envelope`
 - its own `history` (line 30): `self.history.lock().unwrap().push(self.envelope)`
 
-**What it looks at**: its own `envelope`, `history`, `release` and `threshold`
+**What it looks at**: its own `envelope` (lines 21, 24, 26, 27, 30), `history` (line 30), `release` (line 24) and `threshold` (lines 26, 27)
 
 **What it repeats**
 - Repeats once for each item in `buffer`, and may change each one (line 19)
@@ -509,7 +509,7 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 - May allocate memory: `history.lock().unwrap().push(…)` (line 30)
 - Takes or waits on a lock: `history.lock()` (line 30)
 
-**Other code it uses**: `buffer.iter_mut`, `sample.abs`, `history.lock().unwrap().push`, `history.lock().unwrap`, `history.lock`
+**Other code it uses**: `buffer.iter_mut` (line 19), `sample.abs` (line 20), `history.lock().unwrap().push` (line 30), `history.lock().unwrap` (line 30), `history.lock` (line 30)
 
 ### Limiter.set_threshold_db
 *method, lines 34–36, public*
@@ -525,9 +525,9 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 
 **Memory, locks and I/O**: none found.
 
-**Other code it uses**: `10f32.powf().clamp`, `10f32.powf`
+**Other code it uses**: `10f32.powf().clamp` (line 35), `10f32.powf` (line 35)
 
-**Fixed numbers**: 10, 20.0, 0.0, 2.0
+**Fixed numbers**: 10 (line 35), 20.0 (line 35), 0.0 (line 35), 2.0 (line 35)
 
 ### Limiter.load_preset
 *function, lines 38–42, public*
@@ -547,4 +547,4 @@ Functions that allocate memory, take locks, do I/O or can crash. In an audio cal
 **Memory, locks and I/O**
 - Files/console/network: `std::fs::read_to_string` (line 39)
 
-**Other code it uses**: `std::fs::read_to_string().unwrap`, `std::fs::read_to_string`, `text.trim().parse().expect`, `text.trim().parse`, `text.trim`, `Limiter::new`
+**Other code it uses**: `std::fs::read_to_string().unwrap` (line 39), `std::fs::read_to_string` (line 39), `text.trim().parse().expect` (line 40), `text.trim().parse` (line 40), `text.trim` (line 40), `Limiter::new` (line 41)
